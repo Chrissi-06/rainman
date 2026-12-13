@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Rainman">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -367,7 +367,13 @@
   // Safari only shows the permission question if requestPermission() is the
   // first thing that happens after the click.
   const swReady = 'serviceWorker' in navigator
-    ? navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready)
+    ? navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+        .then((registration) => {
+          // Check for a new sw.js on every visit, so changes (e.g. a new icon)
+          // reach the browser right away.
+          registration.update().catch(() => {});
+          return navigator.serviceWorker.ready;
+        })
     : Promise.resolve(null);
 
   async function subscribeOnServer() {
