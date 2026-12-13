@@ -1,0 +1,33 @@
+#pragma once
+#define FIRMWARE_VERSION 2
+#define DEVICE_ID "arduino-a"
+#define SERVER_HOST "rainman-server.duckdns.org"
+#define SERVER_PORT 443
+#define UPDATE_SECRET "iwTqHYItgXo6dpvFW2Qq9qJFvvB00a4V"
+#define USE_SORACOM_BEAM 0
+#define BEAM_HOST "beam.soracom.io"
+#define BEAM_PORT 8888
+#define APN "soracom.io"
+#define GPRS_USER "sora"
+#define GPRS_PASS "sora"
+#define CYCLE_MS 15000UL
+#define DEFAULT_HEARTBEAT_MIN 30 
+#define DEFAULT_NIGHT_START 18
+#define DEFAULT_NIGHT_END 7
+#define TIME_ZONE "CET-1CEST,M3.5.0,M10.5.0/3"
+#define HTTP_TIMEOUT_MS 15000UL
+#define NETWORK_TIMEOUT_MS 180000UL
+static const uint8_t RETRY_MINUTES[] = {1, 2, 5, 10, 15};
+#define EVENT_QUEUE_SIZE 16
+#define LOW_BATTERY_MV 3450
+#define USE_LIGHT_SLEEP 1
+#define I2S_BCLK 47
+#define I2S_WS 48
+#define I2S_DIN 21
+#define MIC_SETTLE_MS 250
+#define MODEM_RX_PIN 4
+#define MODEM_TX_PIN 5
+#define MODEM_PWRKEY_PIN 41
+#define MODEM_DTR_PIN 42
+#define PMU_SDA_PIN 15
+#define PMU_SCL_PIN 7

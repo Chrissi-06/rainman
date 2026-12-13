@@ -1,0 +1,22 @@
+{
+  "name": "rainman",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "devDependencies": {
+    "prettier": "^3.3.1",
+    "vite": "^8.0.10"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.7.0",
+    "helmet": "^8.3.0",
+    "pg": "^8.20.0",
+    "web-push": "^3.6.7"
+  }
+}

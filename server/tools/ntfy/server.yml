@@ -1,0 +1,32 @@
+# ntfy configuration for the Rainman Raspberry Pi
+# Copy to /etc/ntfy/server.yml  (see ANLEITUNG.md, section "ntfy auf dem Pi")
+#
+# Result:
+#   - everyone may READ the topic "rainman" (subscribe in the ntfy app, no account)
+#   - only the user "rainman-server" (= our Node.js server, with a token) may WRITE
+#   - everything else is denied
+
+# Public address. Caddy forwards it to the port below.
+base-url: "https://ntfy.rainman-server.duckdns.org"
+
+# Only reachable from the Pi itself, Caddy sits in front (no new port on the router).
+listen-http: "127.0.0.1:2586"
+behind-proxy: true
+
+# Keep messages for a day, so phones that were offline still get them.
+cache-file: "/var/cache/ntfy/cache.db"
+cache-duration: "24h"
+
+# Access control
+auth-file: "/var/lib/ntfy/user.db"
+auth-default-access: "deny-all"
+
+# No sign-up, no login and no topic reservations via the web page.
+enable-signup: false
+enable-login: false
+enable-reservations: false
+
+# iPhones: Apple only lets the official ntfy.sh server wake up the app.
+# Our server sends ntfy.sh only a short wake-up note with the message ID,
+# the iPhone then fetches the actual text from our server.
+upstream-base-url: "https://ntfy.sh"
