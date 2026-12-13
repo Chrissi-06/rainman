@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rainman</title>
+  <meta name="description" content="Rainman – akustische Regenerkennung">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Rainman">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <script>
+    // Apply the saved theme before the page is drawn (no white flash in dark mode).
+    (function () {
+      const saved = localStorage.getItem('rainman-theme');
+      if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 15a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 7.5a3.75 3.75 0 0 1-.75 7.5H7z" fill="currentColor" opacity=".9"/><path d="M8 18l-1 2.5M12 18l-1 2.5M16 18l-1 2.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3z" fill="currentColor" opacity=".9"/><path d="M12 10v5" stroke="var(--card)" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="18" r="1.2" fill="var(--card)"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="18" cy="12" r="2" fill="currentColor"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16z" fill="currentColor"/><path d="M10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 18.5h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+</svg>
+
+<div class="page">
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="logo.png" alt="Rainman-Logo" class="brand-logo">
+      <div>
+        <div class="brand-name">Rainman</div>
+        <div class="brand-sub">Akustische Regenerkennung</div>
+      </div>
+    </div>
+
+    <div class="theme-switch" role="radiogroup" aria-label="Darstellung">
+      <button type="button" data-theme-choice="light" title="Hell" aria-label="Hell"><svg><use href="#i-sun"/></svg></button>
+      <button type="button" data-theme-choice="auto" title="Wie das System" aria-label="Automatisch"><svg><use href="#i-auto"/></svg></button>
+      <button type="button" data-theme-choice="dark" title="Dunkel" aria-label="Dunkel"><svg><use href="#i-moon"/></svg></button>
+    </div>
+  </header>
+
+  <main>
+
+    <section class="status-card unknown" id="statusCard" aria-live="polite">
+      <div class="status-icon"><svg><use id="statusIcon" href="#i-dots"/></svg></div>
+      <div class="status-body">
+        <div class="status-main" id="statusText">Lädt …</div>
+        <div class="status-sub" id="statusSub"></div>
+      </div>
+      <div class="status-prob">
+        <div class="prob-value" id="prob">–</div>
+        <div class="prob-label">Regen&shy;wahrscheinlichkeit</div>
+        <div class="prob-bar"><span id="probBar"></span></div>
+      </div>
+    </section>
+
+    <section class="facts">
+      <div class="fact">
+        <div class="fact-label">Letzte Meldung</div>
+        <div class="fact-value" id="lastSeen">–</div>
+        <div class="fact-hint" id="lastSeenAge"></div>
+      </div>
+      <div class="fact">
+        <div class="fact-label">Nächste Meldung</div>
+        <div class="fact-value" id="nextExpected">–</div>
+        <div class="fact-hint" id="nextHint"></div>
+      </div>
+      <div class="fact">
+        <div class="fact-label">Gerätestatus</div>
+        <div class="fact-value"><span class="dot" id="deviceDot"></span><span id="deviceErrors">–</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Letzte Ereignisse</h2>
+      <div id="events" class="timeline"><p class="muted">Lädt …</p></div>
+    </section>
+
+    <section class="card">
+      <h2>Benachrichtigungen</h2>
+      <p class="muted">Eine Nachricht, wenn Regen beginnt oder endet.</p>
+
+      <div class="notify-options">
+        <div class="notify-option">
+          <div class="notify-head"><svg><use href="#i-bell"/></svg> Im Browser</div>
+          <p class="muted small">Für Android, Windows, Mac und Linux.</p>
+          <button id="pushButton" type="button" class="btn btn-primary">Benachrichtigungen aktivieren</button>
+          <p id="pushStatus" class="muted small"></p>
+          <p id="iosHint" class="hint" hidden>
+            Auf iPhone und iPad (ab iOS 16.4) geht das nur, wenn Rainman als App installiert ist:
+            in Safari auf <b>Teilen</b> tippen, dann <b>Zum Home-Bildschirm</b>, und Rainman von dort öffnen.
+            Einfacher ist die ntfy-App daneben.
+          </p>
+        </div>
+
+        <div class="notify-option" id="ntfyInfo" hidden>
+          <div class="notify-head"><svg><use href="#i-phone"/></svg> Mit der App „ntfy“</div>
+          <p class="muted small">Am einfachsten auf dem iPhone. Kostenlos, ohne Konto.</p>
+          <ol class="steps">
+            <li>App <b>ntfy</b> aus dem App Store oder Google Play installieren.</li>
+            <li>Auf <b>+</b> tippen, Kanal <code id="ntfyTopic"></code> eingeben.</li>
+            <li id="ntfyServerStep" hidden>„Anderen Server verwenden“ einschalten und <code id="ntfyServer"></code> eintragen.</li>
+          </ol>
+          <p class="muted small">Abmelden: den Kanal in der App löschen.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    Zeigt die letzte Meldung der Box, keine Live-Daten. Aktualisiert sich jede Minute.
+  </footer>
+
+</div>
+
+<script>
+  const DEVICE_ID = 'arduino-a';
+
+  const EVENT_TEXT = {
+    rain_start: 'Regen beginnt',
+    rain_end: 'Regen vorbei',
+    boot: 'Box neu gestartet',
+    offline: 'Box meldet sich nicht',
+    online: 'Box wieder erreichbar',
+  };
+
+  // ---------- theme (light / dark / auto) ----------
+
+  function applyTheme(choice) {
+    if (choice === 'light' || choice === 'dark') {
+      document.documentElement.dataset.theme = choice;
+      localStorage.setItem('rainman-theme', choice);
+    } else {
+      delete document.documentElement.dataset.theme;
+      localStorage.removeItem('rainman-theme');
+      choice = 'auto';
+    }
+
+    for (const button of document.querySelectorAll('[data-theme-choice]')) {
+      const active = button.dataset.themeChoice === choice;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-checked', String(active));
+      button.setAttribute('role', 'radio');
+    }
+  }
+
+  for (const button of document.querySelectorAll('[data-theme-choice]')) {
+    button.addEventListener('click', () => applyTheme(button.dataset.themeChoice));
+  }
+
+  applyTheme(localStorage.getItem('rainman-theme') || 'auto');
+
+  // ---------- helpers ----------
+
+  function sameDay(a, b) {
+    return a.toDateString() === b.toDateString();
+  }
+
+  function formatTime(date) {
+    return `${date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`;
+  }
+
+  function formatClock(dateString) {
+    const date = new Date(dateString);
+    const today = new Date();
+    const tomorrow = new Date(today.getTime() + 86400000);
+    const yesterday = new Date(today.getTime() - 86400000);
+
+    if (sameDay(date, today)) return formatTime(date);
+    if (sameDay(date, tomorrow)) return `morgen, ${formatTime(date)}`;
+    if (sameDay(date, yesterday)) return `gestern, ${formatTime(date)}`;
+
+    const day = date.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+    return `${day}, ${formatTime(date)}`;
+  }
+
+  function dayLabel(date) {
+    const today = new Date();
+    if (sameDay(date, today)) return 'Heute';
+    if (sameDay(date, new Date(today.getTime() - 86400000))) return 'Gestern';
+    return date.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+
+  function formatAge(dateString) {
+    const minutes = Math.round((Date.now() - new Date(dateString).getTime()) / 60000);
+
+    if (minutes < 1) return 'gerade eben';
+    if (minutes < 60) return `vor ${minutes} min`;
+
+    const hours = Math.floor(minutes / 60);
+    if (hours < 48) return `vor ${hours} h ${minutes % 60} min`;
+
+    return `vor ${Math.floor(hours / 24)} Tagen`;
+  }
+
+  function formatIn(dateString) {
+    const minutes = Math.round((new Date(dateString).getTime() - Date.now()) / 60000);
+    if (minutes <= 0) return 'überfällig';
+    if (minutes < 60) return `in ${minutes} min`;
+    return `in ${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  }
+
+  // ---------- status ----------
+
+  const LOOKS = {
+    unknown:  { icon: '#i-dots' },
+    clear:    { icon: '#i-sun' },
+    raining:  { icon: '#i-rain' },
+    sleeping: { icon: '#i-moon' },
+    stale:    { icon: '#i-warn' },
+  };
+
+  async function loadStatus() {
+    const response = await fetch('/api/status');
+    const { devices } = await response.json();
+    const device = devices.find((d) => d.id === DEVICE_ID);
+
+    let look = 'unknown';
+    let text = 'Noch keine Meldung';
+    let sub = 'Die Box hat sich noch nie gemeldet.';
+
+    if (device && device.connection !== 'never') {
+      if (device.connection === 'sleeping') {
+        look = 'sleeping';
+        text = 'Nachtruhe';
+        sub = `Die Box schläft und meldet sich wieder gegen ${formatClock(device.sleepingUntil)}.`;
+      } else if (device.connection === 'stale') {
+        look = 'stale';
+        text = 'Status veraltet';
+        sub = `Keine Meldung seit ${formatClock(device.lastSeen)}. Zuletzt: ${device.state === 'rain' ? 'Regen' : 'trocken'}.`;
+      } else if (device.state === 'rain') {
+        look = 'raining';
+        text = 'Es regnet';
+        sub = 'Die Box hört Regen auf dem Deckel.';
+      } else {
+        look = 'clear';
+        text = 'Trocken';
+        sub = 'Kein Regen erkannt.';
+      }
+    }
+
+    document.getElementById('statusCard').className = `status-card ${look}`;
+    document.getElementById('statusIcon').setAttribute('href', LOOKS[look].icon);
+    document.getElementById('statusText').textContent = text;
+    document.getElementById('statusSub').textContent = sub;
+
+    const prob = device && device.prob !== null && device.connection !== 'never' ? Math.round(device.prob) : null;
+    document.getElementById('prob').textContent = prob === null ? '–' : `${prob} %`;
+    document.getElementById('probBar').style.width = `${prob ?? 0}%`;
+
+    document.getElementById('lastSeen').textContent = device?.lastSeen ? formatClock(device.lastSeen) : '–';
+    document.getElementById('lastSeenAge').textContent = device?.lastSeen ? formatAge(device.lastSeen) : '';
+
+    const next = device?.connection === 'sleeping' ? device.sleepingUntil : device?.nextExpected;
+    document.getElementById('nextExpected').textContent = next ? `ca. ${formatClock(next)}` : '–';
+    document.getElementById('nextHint').textContent = next ? formatIn(next) : '';
+
+    const errors = device?.errors || [];
+    const ok = device && device.connection !== 'never' && errors.length === 0;
+    document.getElementById('deviceErrors').textContent = !device || device.connection === 'never'
+      ? 'Unbekannt'
+      : ok ? 'Betriebsbereit' : errors.map((e) => e.text).join(', ');
+    document.getElementById('deviceDot').className = `dot ${ok ? 'ok' : errors.length ? 'warn' : ''}`;
+  }
+
+  // ---------- events ----------
+
+  async function loadEvents() {
+    const response = await fetch(`/api/events/${DEVICE_ID}?days=7`);
+    const events = await response.json();
+    const container = document.getElementById('events');
+
+    container.replaceChildren();
+
+    if (!events.length) {
+      const empty = document.createElement('p');
+      empty.className = 'muted';
+      empty.textContent = 'In den letzten 7 Tagen ist nichts passiert.';
+      container.append(empty);
+      return;
+    }
+
+    let currentDay = '';
+    let list = null;
+
+    for (const event of events.slice(0, 40)) {
+      const date = new Date(event.occurred_at);
+      const label = dayLabel(date);
+
+      if (label !== currentDay) {
+        currentDay = label;
+        const heading = document.createElement('div');
+        heading.className = 'day';
+        heading.textContent = label;
+        list = document.createElement('ul');
+        container.append(heading, list);
+      }
+
+      const item = document.createElement('li');
+      item.className = `event ${event.type}`;
+
+      const time = document.createElement('span');
+      time.className = 'event-time';
+      time.textContent = date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+
+      const name = document.createElement('span');
+      name.className = 'event-name';
+      name.textContent = EVENT_TEXT[event.type] || event.type;
+
+      item.append(time, name);
+
+      if (event.prob !== null && event.type.startsWith('rain')) {
+        const prob = document.createElement('span');
+        prob.className = 'event-prob';
+        prob.textContent = `${Math.round(event.prob)} %`;
+        item.append(prob);
+      }
+
+      list.append(item);
+    }
+  }
+
+  async function refresh() {
+    try {
+      await Promise.all([loadStatus(), loadEvents()]);
+    } catch (error) {
+      console.error(error);
+      document.getElementById('statusCard').className = 'status-card stale';
+      document.getElementById('statusIcon').setAttribute('href', '#i-warn');
+      document.getElementById('statusText').textContent = 'Server nicht erreichbar';
+      document.getElementById('statusSub').textContent = 'Bitte später noch einmal versuchen.';
+    }
+  }
+
+  // ---------- push notifications ----------
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = atob(base64);
+    return Uint8Array.from([...rawData].map((char) => char.charCodeAt(0)));
+  }
+
+  const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isInstalledApp = window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true;
+  const pushSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+  // Register the service worker right away, NOT inside the click handler.
+  // Safari only shows the permission question if requestPermission() is the
+  // first thing that happens after the click.
+  const swReady = 'serviceWorker' in navigator
+    ? navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+        .then((registration) => {
+          // Check for a new sw.js on every visit, so changes (e.g. a new icon)
+          // reach the browser right away.
+          registration.update().catch(() => {});
+          return navigator.serviceWorker.ready;
+        })
+    : Promise.resolve(null);
+
+  async function subscribeOnServer() {
+    const registration = await swReady;
+
+    const keyResponse = await fetch('/api/push/public-key');
+    const { publicKey } = await keyResponse.json();
+
+    let subscription = await registration.pushManager.getSubscription();
+
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(publicKey),
+      });
+    }
+
+    const response = await fetch('/api/push/subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(subscription.toJSON()),
+    });
+
+    if (!response.ok) {
+      throw new Error('Server konnte die Anmeldung nicht speichern.');
+    }
+  }
+
+  let pushEnabled = false;
+
+  function showPushState(enabled, message) {
+    pushEnabled = enabled;
+    const button = document.getElementById('pushButton');
+    button.textContent = enabled ? 'Benachrichtigungen ausschalten' : 'Benachrichtigungen aktivieren';
+    button.className = enabled ? 'btn btn-secondary' : 'btn btn-primary';
+    button.disabled = false;
+    document.getElementById('pushStatus').textContent =
+      message ?? (enabled ? 'Benachrichtigungen sind auf diesem Gerät aktiviert.' : '');
+  }
+
+  function enablePush() {
+    const button = document.getElementById('pushButton');
+    const status = document.getElementById('pushStatus');
+
+    button.disabled = true;
+    status.textContent = 'Wird eingerichtet …';
+
+    // Must be the first call after the click (Safari).
+    Notification.requestPermission()
+      .then((permission) => {
+        if (permission !== 'granted') {
+          throw new Error(isIos
+            ? 'Benachrichtigungen wurden nicht erlaubt. Ändern kannst du das unter Einstellungen → Mitteilungen → Rainman.'
+            : 'Benachrichtigungen wurden nicht erlaubt.');
+        }
+        return subscribeOnServer();
+      })
+      .then(() => showPushState(true))
+      .catch((error) => {
+        console.error(error);
+        showPushState(false, error.message);
+      });
+  }
+
+  async function disablePush() {
+    const button = document.getElementById('pushButton');
+    button.disabled = true;
+    document.getElementById('pushStatus').textContent = 'Wird abgemeldet …';
+
+    try {
+      const registration = await swReady;
+      const subscription = await registration.pushManager.getSubscription();
+
+      if (subscription) {
+        // tell the server first, then remove the subscription in the browser
+        await fetch('/api/push/unsubscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint: subscription.endpoint }),
+        });
+        await subscription.unsubscribe();
+      }
+
+      showPushState(false, 'Benachrichtigungen sind ausgeschaltet.');
+    } catch (error) {
+      console.error(error);
+      showPushState(true, 'Abmelden hat nicht geklappt. Bitte nochmal versuchen.');
+    }
+  }
+
+  async function setupPushUi() {
+    const button = document.getElementById('pushButton');
+    const status = document.getElementById('pushStatus');
+
+    if (isIos && !isInstalledApp) {
+      document.getElementById('iosHint').hidden = false;
+      button.disabled = true;
+      return;
+    }
+
+    if (!pushSupported) {
+      button.disabled = true;
+      status.textContent = 'Dieser Browser unterstützt keine Benachrichtigungen.';
+      return;
+    }
+
+    button.addEventListener('click', () => (pushEnabled ? disablePush() : enablePush()));
+
+    if (Notification.permission === 'denied') {
+      button.disabled = true;
+      status.textContent = isIos
+        ? 'Benachrichtigungen sind blockiert. Erlauben unter Einstellungen → Mitteilungen → Rainman.'
+        : 'Benachrichtigungen sind in den Browser-Einstellungen blockiert.';
+      return;
+    }
+
+    // Only counts as "on" if this browser really has a subscription.
+    const registration = await swReady;
+    const subscription = await registration.pushManager.getSubscription();
+
+    if (subscription && Notification.permission === 'granted') {
+      showPushState(true);
+      // keep the server up to date (e.g. after the server database was reset)
+      subscribeOnServer().catch(console.error);
+    } else {
+      showPushState(false);
+    }
+  }
+
+  async function setupNtfyInfo() {
+    try {
+      const info = await (await fetch('/api/push/ntfy')).json();
+      if (!info.enabled) return;
+      document.getElementById('ntfyTopic').textContent = info.topic;
+      if (info.server !== 'https://ntfy.sh') {
+        document.getElementById('ntfyServer').textContent = info.server;
+        document.getElementById('ntfyServerStep').hidden = false;
+      }
+      document.getElementById('ntfyInfo').hidden = false;
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  setupNtfyInfo();
+  setupPushUi();
+  refresh();
+  setInterval(refresh, 60000);
+</script>
+</body>
+</html>
